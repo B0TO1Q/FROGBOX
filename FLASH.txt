@@ -1,0 +1,32 @@
+FROGBOX — ESP32 firmware flash reference  🐸
+============================================
+Firmware snapshot: 2026-06-21 (last public nyanBOX build, commit 5f24d6e).
+Target: ESP32, 4 MB flash, DIO, 40 MHz.
+
+Offsets
+-------
+  0x1000    bootloader.bin
+  0x8000    partitions.bin
+  0x10000   firmware.bin
+
+Easiest: open index.html (served over http/https) and click FLASH THE FROG.
+
+esptool (hold BOOT if it won't connect)
+---------------------------------------
+  esptool --chip esp32 --port PORT erase-flash
+
+  esptool --chip esp32 --port PORT --baud 921600 write-flash -z \
+    --flash-mode dio --flash-freq 40m --flash-size 4MB \
+    0x1000  bootloader.bin \
+    0x8000  partitions.bin \
+    0x10000 firmware.bin
+
+  (PORT = COM5, /dev/ttyUSB0, /dev/ttyACM0, ...)
+
+SHA-256
+-------
+3d234a7471f67b013686dabd4dee7c1fa915c9928463616a94bc9297acf1abf8  bootloader.bin
+d0ab4a81feb6bf7d0426e77ff3ebf4af1879df1d1f485ee8ac68aea6744520a2  firmware.bin
+aaae2888c5a6a348004b5b436f47abb25ae32e72d9003902955a998eda723edd  partitions.bin
+
+Flash only hardware you own. Keep the radios legal where you are.

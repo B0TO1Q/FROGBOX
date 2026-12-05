@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FROGBOX :: SWAMP FLASHER</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Orbitron:wght@500;700;900&display=swap');
+  :root {
+    --bg:#030c08; --murk:#06160e; --card:#08200f; --card2:#05140b; --edge:#1a4428;
+    --slime:#6fff9f; --toxic:#aaff00; --bile:#c3ff3b; --bog:#1fffc4; --rot:#8a5cff; --sick:#ff4d8d;
+    --text:#dfffe6; --muted:#5f9a77;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body {
+    font-family:'Orbitron', system-ui, sans-serif; color:var(--text); min-height:100vh; overflow-x:hidden;
+    background:var(--bg);
+    background-image:
+      radial-gradient(ellipse 90% 60% at 50% -10%, #0c3a1f 0%, transparent 58%),
+      radial-gradient(ellipse 80% 50% at 20% 115%, #16024a 0%, transparent 55%),
+      radial-gradient(ellipse 80% 50% at 85% 110%, #053d33 0%, transparent 55%);
+    animation:bogbreathe 18s ease-in-out infinite;
+  }
+  @keyframes bogbreathe { 0%,100%{ filter:hue-rotate(0) saturate(1.1); } 50%{ filter:hue-rotate(-18deg) saturate(1.35); } }
+
+  /* drifting swamp fog + scanlines */
+  .crt { position:fixed; inset:0; pointer-events:none; z-index:60; }
+  .crt::before { content:''; position:absolute; inset:0; background:repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 1px, transparent 1px 3px); mix-blend-mode:multiply; }
+  .fog { position:fixed; inset:0; pointer-events:none; z-index:1; background:radial-gradient(ellipse 60% 40% at 30% 70%, rgba(111,255,159,.05), transparent 60%), radial-gradient(ellipse 50% 40% at 75% 40%, rgba(31,255,196,.05), transparent 60%); animation:fogmove 26s ease-in-out infinite; }
+  @keyframes fogmove { 0%,100%{ transform:translate(0,0);} 50%{ transform:translate(-4%,2%);} }
+
+  #rain { position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden; }
+  .frog { position:absolute; bottom:-40px; animation:rise linear infinite; filter:drop-shadow(0 0 7px rgba(111,255,159,.6)); }
+  @keyframes rise { to { transform:translateY(-118vh) rotate(380deg); opacity:0; } }
+
+  .container { position:relative; z-index:2; max-width:660px; margin:0 auto; padding:2rem 1.2rem 4rem; }
+
+  /* evolving avatar */
+  .avatar { display:flex; flex-direction:column; align-items:center; margin-bottom:.4rem; cursor:pointer; user-select:none; }
+  .avatar svg { width:92px; height:92px; filter:drop-shadow(0 0 16px var(--glow,#6fff9f)); animation:bob 1.8s ease-in-out infinite; transition:filter .4s; }
+  @keyframes bob { 0%,100%{ transform:translateY(0) scale(1);} 25%{ transform:translateY(-9px) scale(1.03,.97);} 50%{ transform:translateY(0) scale(1);} }
+  .rankbar { margin-top:.5rem; font-family:'Press Start 2P',monospace; font-size:.62rem; letter-spacing:.04em; color:var(--slime); text-shadow:0 0 8px var(--glow,#6fff9f); }
+  .rankhint { font-size:.5rem; color:var(--muted); margin-top:.35rem; font-family:'Press Start 2P',monospace; }
+
+  .logo {
+    position:relative; font-family:'Press Start 2P', monospace; font-size:clamp(1.5rem,6vw,2.5rem);
+    text-align:center; line-height:1.3; margin:.6rem 0 .4rem; color:var(--slime);
+    text-shadow:0 0 12px var(--slime), 0 0 28px rgba(31,255,196,.4);
+  }
+  .logo::before, .logo::after { content:'FROGBOX'; position:absolute; left:0; right:0; top:0; opacity:.75; }
+  .logo::before { color:var(--sick); animation:gl1 2.3s infinite steps(2); clip-path:inset(0 0 55% 0); }
+  .logo::after  { color:var(--bog); animation:gl2 1.9s infinite steps(2); clip-path:inset(55% 0 0 0); }
+  @keyframes gl1 { 0%,93%,100%{ transform:translate(0);} 95%{ transform:translate(-3px,-1px);} 97%{ transform:translate(3px,1px);} }
+  @keyframes gl2 { 0%,91%,100%{ transform:translate(0);} 94%{ transform:translate(3px,1px);} 98%{ transform:translate(-3px,-1px);} }
+
+  .tagline { text-align:center; color:var(--bile); font-size:.74rem; margin-bottom:.35rem; letter-spacing:.07em; text-transform:uppercase; text-shadow:0 0 8px rgba(195,255,59,.4); }
+  .sub { text-align:center; color:var(--muted); font-size:.62rem; margin-bottom:1.8rem; letter-spacing:.05em; }
+
+  .card { position:relative; background:linear-gradient(180deg,var(--card),var(--murk)); border:1px solid var(--edge); border-radius:18px; padding:1.6rem; margin-bottom:1.4rem; box-shadow:0 0 0 1px rgba(111,255,159,.08), 0 0 40px rgba(31,255,196,.07) inset; }
+  .card::before { content:'// SWAMP DECK'; position:absolute; top:-9px; right:16px; font-size:.5rem; font-family:'Press Start 2P',monospace; color:var(--muted); background:var(--bg); padding:0 6px; }
+  h2 { font-size:.8rem; color:var(--slime); margin-bottom:1rem; letter-spacing:.08em; text-shadow:0 0 8px rgba(111,255,159,.5); }
+
+  .file-item { display:flex; align-items:center; gap:12px; background:var(--card2); border-radius:10px; padding:11px 14px; margin-bottom:10px; border:1px solid var(--edge); transition:.15s; }
+  .file-item:hover { border-color:var(--slime); box-shadow:0 0 14px rgba(111,255,159,.18); }
+  .file-item .info { flex:1; min-width:0; }
+  .file-item .name { font-weight:700; font-size:.85rem; }
+  .file-item .addr { font-size:.66rem; color:var(--muted); }
+  .dot { width:10px; height:10px; border-radius:50%; background:#1a2a1f; flex:none; transition:.2s; }
+  .dot.ok { background:var(--slime); box-shadow:0 0 10px var(--slime); animation:thump 1.1s ease-in-out infinite; }
+  .dot.bad { background:var(--sick); box-shadow:0 0 10px var(--sick); }
+  @keyframes thump { 0%,100%{ transform:scale(1);} 50%{ transform:scale(1.4);} }
+  .file-item input[type=file] { display:none; }
+
+  .opts { display:flex; flex-wrap:wrap; gap:14px; align-items:center; margin-top:.5rem; font-size:.73rem; color:var(--muted); }
+  .opts label { display:flex; align-items:center; gap:7px; cursor:pointer; }
+  select { background:var(--card2); color:var(--text); border:1px solid var(--edge); border-radius:7px; padding:5px 8px; font-family:inherit; font-size:.73rem; }
+  input[type=checkbox] { accent-color:var(--slime); width:16px; height:16px; }
+
+  .btn { background:linear-gradient(135deg,var(--toxic),var(--bog)); color:#031a0c; border:none; padding:14px 18px; border-radius:9px; font-family:'Orbitron',inherit; font-weight:900; font-size:.9rem; cursor:pointer; transition:.15s; letter-spacing:.05em; text-transform:uppercase; }
+  .btn:hover:not(:disabled) { animation:shake .3s infinite; box-shadow:0 0 26px rgba(170,255,0,.5); }
+  @keyframes shake { 0%,100%{ transform:translate(0);} 25%{ transform:translate(-1px,1px);} 50%{ transform:translate(1px,-1px);} 75%{ transform:translate(-1px,-1px);} }
+  .btn:disabled { opacity:.35; cursor:not-allowed; animation:none; }
+  .btn-ghost { background:transparent; border:1px solid var(--bog); color:var(--bog); padding:8px 14px; font-size:.72rem; font-weight:700; }
+  .btn-ghost:hover { background:rgba(31,255,196,.1); animation:none; }
+  .btn-rot { background:transparent; border:1px solid var(--rot); color:#c9b3ff; }
+  .actions { display:flex; gap:10px; margin-top:1.3rem; }
+
+  .progress { height:12px; background:var(--card2); border:1px solid var(--edge); border-radius:6px; overflow:hidden; margin-top:1rem; }
+  .bar { height:100%; width:0%; background:linear-gradient(90deg,var(--rot),var(--toxic),var(--bog),var(--bile),var(--rot)); background-size:300% 100%; animation:flow 1.4s linear infinite; transition:width .25s; }
+  @keyframes flow { to { background-position:300% 0; } }
+
+  #log { margin-top:1rem; font-family:'Press Start 2P', monospace; font-size:.5rem; line-height:1.9; color:var(--bile); background:#020a06; padding:12px; border-radius:9px; max-height:210px; overflow-y:auto; white-space:pre-wrap; border:1px solid var(--edge); }
+  #log .e { color:var(--sick); } #log .w { color:var(--bile); } #log .ok { color:var(--slime); }
+
+  .flashwin { animation:win .5s ease; }
+  @keyframes win { 0%{transform:translate(0);} 20%{transform:translate(-6px,3px);} 40%{transform:translate(6px,-3px);} 60%{transform:translate(-4px,-2px);} 80%{transform:translate(4px,2px);} 100%{transform:translate(0);} }
+
+  .note { text-align:center; font-size:.65rem; color:#4a7159; margin-top:1.6rem; line-height:1.7; }
+  .note b { color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="crt"></div>
+<div class="fog"></div>
+<div id="rain"></div>
+
+<div class="container" id="shell">
+
+  <div class="avatar" id="avatar" title="poke the frog to evolve it">
+    <svg id="frogSvg" viewBox="0 0 16 16" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="rankbar" id="rankName">TADPOLE</div>
+    <div class="rankhint">poke the frog ▸ evolve</div>
+  </div>
+
+  <div class="logo">FROGBOX</div>
+  <div class="tagline">⚠ swamp-grade esp32 flasher ⚠</div>
+  <div class="sub">one click • web serial • chrome / edge • smells faintly of pond</div>
+
+  <div class="card">
+    <h2>▸ FIRMWARE PAYLOAD</h2>
+    <div class="file-item">
+      <div class="dot" id="d-boot"></div>
+      <div class="info"><div class="name">bootloader.bin</div><div class="addr">0x1000</div></div>
+      <button class="btn btn-ghost" id="s-boot">SELECT</button>
+      <input type="file" id="boot" accept=".bin">
+    </div>
+    <div class="file-item">
+      <div class="dot" id="d-part"></div>
+      <div class="info"><div class="name">partitions.bin</div><div class="addr">0x8000</div></div>
+      <button class="btn btn-ghost" id="s-part">SELECT</button>
+      <input type="file" id="part" accept=".bin">
+    </div>
+    <div class="file-item">
+      <div class="dot" id="d-app"></div>
+      <div class="info"><div class="name">firmware.bin</div><div class="addr">0x10000</div></div>
+      <button class="btn btn-ghost" id="s-app">SELECT</button>
+      <input type="file" id="app" accept=".bin">
+    </div>
+
+    <div class="opts">
+      <label>Baud
+        <select id="baud">
+          <option value="921600">921600</option>
+          <option value="460800">460800</option>
+          <option value="230400">230400</option>
+          <option value="115200">115200</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="erase"> drain the whole pond first</label>
+    </div>
+
+    <div class="actions">
+      <button class="btn" id="flashBtn" style="flex:1">⚡ FLASH THE FROG ⚡</button>
+      <button class="btn btn-rot" id="ribbitBtn" title="purely cosmetic frog swarm">🐸 THE GREAT RIBBIT</button>
+    </div>
+    <div class="progress"><div class="bar" id="bar"></div></div>
+    <div id="log">booting…</div>
+  </div>
+
+  <p class="note">
+    <b>Desktop Chrome / Edge only</b> (Web Serial). Plug in by USB-C, hold <b>BOOT</b> if the frog plays dead.<br>
+    Firmware snapshot 2026-06-21 • same bytes as before, deeper swamp.<br>
+    Flash only hardware you own, and keep the radios legal where you are.
+  </p>
+</div>
+
+<script type="module">
+  // ======================================================================
+  //  FLASHING ENGINE — proven esptool-js path, untouched
+  // ======================================================================
+  const IMAGES = [
+    { key:'boot', file:'bootloader.bin', address:0x1000,
+      sha:'3d234a7471f67b013686dabd4dee7c1fa915c9928463616a94bc9297acf1abf8' },
+    { key:'part', file:'partitions.bin', address:0x8000,
+      sha:'aaae2888c5a6a348004b5b436f47abb25ae32e72d9003902955a998eda723edd' },
+    { key:'app',  file:'firmware.bin',  address:0x10000,
+      sha:'d0ab4a81feb6bf7d0426e77ff3ebf4af1879df1d1f485ee8ac68aea6744520a2' },
+  ];
+  const FLASH = { mode:'dio', freq:'40m', size:'4MB' };
+  const ESPTOOL = './vendor/esptool-js-0.7.1.min.js';
+
+  const logEl = document.getElementById('log');
+  const bar   = document.getElementById('bar');
+  const shell = document.getElementById('shell');
+  const data  = { boot:null, part:null, app:null };
+
+  function log(msg, cls) {
+    const line = document.createElement('span');
+    if (cls) line.className = cls;
+    line.textContent = (logEl.childNodes.length ? '\n' : '') + msg;
+    logEl.appendChild(line); logEl.scrollTop = logEl.scrollHeight;
+  }
+  function clearLog(){ logEl.textContent = ''; }
+  function setBar(p){ bar.style.width = Math.max(0, Math.min(100, p)) + '%'; }
+  function mark(key, state){ document.getElementById('d-'+key).className = 'dot' + (state ? ' '+state : ''); }
+  function setHave(key, bytes){ data[key] = bytes; mark(key, bytes ? 'ok' : ''); }
+
+  async function sha256hex(u8){
+    const h = await crypto.subtle.digest('SHA-256', u8);
+    return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('');
+  }
+  async function accept(key, u8, source){
+    const spec = IMAGES.find(i=>i.key===key);
+    const sum  = await sha256hex(u8);
+    if (sum === spec.sha){ setHave(key, u8); log('[ok] '+spec.file+'  '+u8.length+' B  ('+source+')','ok'); }
+    else { setHave(key, u8); mark(key,'bad'); log('[!] '+spec.file+' checksum differs','w'); log('    flashing it anyway ('+source+')','w'); }
+  }
+  async function autoLoad(){
+    log('sniffing the pond for firmware…');
+    let found = 0;
+    for (const spec of IMAGES){
+      try {
+        const r = await fetch(spec.file, { cache:'no-store' });
+        if (!r.ok) throw new Error('HTTP '+r.status);
+        await accept(spec.key, new Uint8Array(await r.arrayBuffer()), 'bundled'); found++;
+      } catch(e){ log('[..] '+spec.file+' not auto-loaded ('+e.message+')'); }
+    }
+    if (found === IMAGES.length) log('all three payloads locked. flash the frog. 🐸','ok');
+    else log('tip: file:// blocks auto-load — host it, or SELECT each .bin.','w');
+  }
+
+  for (const spec of IMAGES){
+    document.getElementById('s-'+spec.key).onclick = () => document.getElementById(spec.key).click();
+    document.getElementById(spec.key).onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      await accept(spec.key, new Uint8Array(await f.arrayBuffer()), 'picked');
+    };
+  }
+
+  const espTerm = { clean(){}, writeLine(s){ if (s && s.trim()) log('  '+s.trim()); }, write(){} };
+
+  document.getElementById('flashBtn').onclick = async () => {
+    const btn = document.getElementById('flashBtn');
+    if (!data.boot || !data.part || !data.app){ log('>>> feed me all three .bin files first.','w'); return; }
+    if (!navigator.serial){ log('>>> no Web Serial. use desktop Chrome or Edge.','e'); return; }
+
+    btn.disabled = true; setBar(2);
+    let ESPLoader, Transport;
+    try { log('>>> waking esptool-js…'); ({ ESPLoader, Transport } = await import(ESPTOOL)); }
+    catch(e){ log('>>> esptool-js failed to load: '+e.message,'e'); btn.disabled = false; return; }
+
+    let transport;
+    try {
+      log('>>> pick your serial port in the dialog…');
+      const port = await navigator.serial.requestPort();
+      transport = new Transport(port, false);
+      const baud = parseInt(document.getElementById('baud').value, 10);
+      const loader = new ESPLoader({ transport, baudrate:baud, romBaudrate:115200, terminal:espTerm });
+
+      log('>>> grabbing the frog by the pins…');
+      const chip = await loader.main();
+      log('>>> board identified: '+chip,'ok'); setBar(12);
+
+      const sizes = IMAGES.map(i=>data[i.key].length);
+      const totalBytes = sizes.reduce((a,b)=>a+b,0);
+      const done = [0,0,0];
+      const fileArray = IMAGES.map(i=>({ data:data[i.key], address:i.address }));
+
+      log('>>> pumping '+(totalBytes/1024|0)+' KB into flash…');
+      if (document.getElementById('erase').checked) log('    (full erase enabled — slower)');
+
+      await loader.writeFlash({
+        fileArray, flashMode:FLASH.mode, flashFreq:FLASH.freq, flashSize:FLASH.size,
+        eraseAll:document.getElementById('erase').checked, compress:true,
+        reportProgress:(idx, written, total)=>{
+          done[idx] = written;
+          setBar(12 + 85 * (done.reduce((a,b)=>a+b,0) / totalBytes));
+          if (written === total) log('    ['+(idx+1)+'/3] '+IMAGES[idx].file+' seated','ok');
+        },
+      });
+
+      setBar(99); log('>>> kicking it awake…'); await loader.after(); setBar(100);
+      shell.classList.add('flashwin'); setTimeout(()=>shell.classList.remove('flashwin'), 600);
+      greatRibbit();
+      setRank(RANKS.length-1);
+      log('>>> FROGBOX LIVES. unplug, replug, go croak. 🐸⚡','ok');
+    } catch(e){
+      log('>>> Error: '+(e && e.message ? e.message : e),'e');
+      log('    hold BOOT, drop the baud, or swap the USB cable.','w');
+    } finally {
+      try { if (transport) await transport.disconnect(); } catch(_){}
+      btn.disabled = false;
+    }
+  };
+
+  // ======================================================================
+  //  COSMETICS — evolving frog, swamp rain, The Great Ribbit (visual only)
+  // ======================================================================
+
+  // rank ladder (pure flavor)
+  const RANKS = [
+    { name:'TADPOLE',         body:'#3f7a52', belly:'#9bffbf', glow:'#3f7a52', scale:.78, crown:false },
+    { name:'POLLYWOG',        body:'#4fa368', belly:'#bfffd0', glow:'#4fa368', scale:.84, crown:false },
+    { name:'BULLFROG',        body:'#6fff9f', belly:'#d6ffe2', glow:'#6fff9f', scale:.92, crown:false },
+    { name:'TOAD KING',       body:'#aaff00', belly:'#eaffb0', glow:'#aaff00', scale:1.0, crown:true  },
+    { name:'SWAMP GOD',       body:'#1fffc4', belly:'#c9fff0', glow:'#1fffc4', scale:1.06, crown:true },
+    { name:'RIBBIT OVERLORD', body:'#8a5cff', belly:'#ddccff', glow:'#8a5cff', scale:1.12, crown:true },
+    { name:'ABSOLUTE POND',   body:'#ff4d8d', belly:'#ffd0e2', glow:'#ff4d8d', scale:1.2, crown:true  },
+  ];
+
+  const frogSvg = document.getElementById('frogSvg');
+  const rankName = document.getElementById('rankName');
+  let rankIdx = 0;
+
+  function frogMarkup(r){
+    const crown = r.crown
+      ? '<g fill="#ffe600"><rect x="5" y="-1" width="1" height="2"/><rect x="8" y="-1" width="1" height="2"/><rect x="10" y="-1" width="1" height="2"/><rect x="4" y="1" width="8" height="1"/></g>'
+      : '';
+    return `
+      <g transform="translate(0,${r.crown?0.5:0})">
+      ${crown}
+      <g fill="${r.body}">
+        <rect x="3" y="1" width="2" height="2"/><rect x="11" y="1" width="2" height="2"/>
+        <rect x="2" y="2" width="4" height="3"/><rect x="10" y="2" width="4" height="3"/>
+        <rect x="2" y="5" width="12" height="7"/><rect x="1" y="6" width="14" height="5"/>
+        <rect x="0" y="12" width="4" height="2"/><rect x="12" y="12" width="4" height="2"/>
+        <rect x="4" y="13" width="8" height="2"/>
+      </g>
+      <g fill="#02140a"><rect x="3" y="2" width="2" height="2"/><rect x="11" y="2" width="2" height="2"/></g>
+      <g fill="${r.belly}"><rect x="4" y="9" width="8" height="2" rx="1"/></g>
+      <g fill="#ff4d8d"><rect x="6" y="12" width="4" height="1"/></g>
+      </g>`;
+  }
+  function setRank(i){
+    rankIdx = (i + RANKS.length) % RANKS.length;
+    const r = RANKS[rankIdx];
+    frogSvg.innerHTML = frogMarkup(r);
+    frogSvg.setAttribute('viewBox', '-1 -2 18 18');
+    frogSvg.style.transform = 'scale('+r.scale+')';
+    frogSvg.style.setProperty('filter', 'drop-shadow(0 0 16px '+r.glow+')');
+    rankName.textContent = r.name;
+    rankName.style.color = r.body;
+    rankName.style.textShadow = '0 0 8px '+r.glow;
+  }
+  document.getElementById('avatar').onclick = () => { setRank(rankIdx+1); burstFrogs(6); };
+  setRank(0);
+  // slow auto-evolve loop for ambience
+  setInterval(()=>{ if (rankIdx < RANKS.length-1) setRank(rankIdx+1); else setRank(0); }, 5200);
+
+  // swamp rain
+  const rain = document.getElementById('rain');
+  const GLYPHS = ['🐸','🐸','🐸','🫧','🪱'];
+  function spawnFrog(){
+    const f = document.createElement('div');
+    f.className = 'frog'; f.textContent = GLYPHS[Math.random()*GLYPHS.length|0];
+    f.style.left = Math.random()*100 + 'vw';
+    f.style.fontSize = (13 + Math.random()*22) + 'px';
+    f.style.animationDuration = (7 + Math.random()*9) + 's';
+    f.style.opacity = (.22 + Math.random()*.4);
+    rain.appendChild(f);
+    setTimeout(()=>f.remove(), 17000);
+  }
+  for (let i=0;i<12;i++) setTimeout(spawnFrog, i*500);
+  setInterval(spawnFrog, 1500);
+  function burstFrogs(n){ for (let i=0;i<n;i++) setTimeout(spawnFrog, i*50); }
+
+  // THE GREAT RIBBIT — screen-filling frog swarm (purely a browser visual)
+  function greatRibbit(){
+    for (let i=0;i<60;i++) setTimeout(spawnFrog, i*35);
+    shell.classList.add('flashwin'); setTimeout(()=>shell.classList.remove('flashwin'), 600);
+  }
+  document.getElementById('ribbitBtn').onclick = () => { greatRibbit(); log('>>> THE GREAT RIBBIT: the screen is frogs now. 🐸🐸🐸','ok'); };
+
+  // boot sequence
+  const BOOT = [
+    'FROGBOX swamp flasher online.',
+    'warming the bog…',
+    'teaching the frog web serial…',
+    'hydrating the amphibian…',
+  ];
+  clearLog();
+  BOOT.forEach((m,i)=> setTimeout(()=>log(m), i*220));
+  setTimeout(()=>{
+    if (location.protocol === 'http:' || location.protocol === 'https:') autoLoad();
+    else { log('opened locally — browser killed auto-load.','w'); log('SELECT each .bin, or host on GitHub Pages.','w'); }
+  }, BOOT.length*220 + 150);
+</script>
+</body>
+</html>
