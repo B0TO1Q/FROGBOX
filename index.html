@@ -19,9 +19,7 @@
       radial-gradient(ellipse 90% 60% at 50% -10%, #0c3a1f 0%, transparent 58%),
       radial-gradient(ellipse 80% 50% at 20% 115%, #16024a 0%, transparent 55%),
       radial-gradient(ellipse 80% 50% at 85% 110%, #053d33 0%, transparent 55%);
-    animation:bogbreathe 18s ease-in-out infinite;
   }
-  @keyframes bogbreathe { 0%,100%{ filter:hue-rotate(0) saturate(1.1); } 50%{ filter:hue-rotate(-18deg) saturate(1.35); } }
 
   /* drifting swamp fog + scanlines */
   .crt { position:fixed; inset:0; pointer-events:none; z-index:60; }
@@ -30,7 +28,7 @@
   @keyframes fogmove { 0%,100%{ transform:translate(0,0);} 50%{ transform:translate(-4%,2%);} }
 
   #rain { position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden; }
-  .frog { position:absolute; bottom:-40px; animation:rise linear infinite; filter:drop-shadow(0 0 7px rgba(111,255,159,.6)); }
+  .frog { position:absolute; bottom:-40px; animation:rise linear infinite; text-shadow:0 0 6px rgba(111,255,159,.45); will-change:transform; }
   @keyframes rise { to { transform:translateY(-118vh) rotate(380deg); opacity:0; } }
 
   .container { position:relative; z-index:2; max-width:660px; margin:0 auto; padding:2rem 1.2rem 4rem; }
@@ -337,23 +335,26 @@
   // swamp rain
   const rain = document.getElementById('rain');
   const GLYPHS = ['🐸','🐸','🐸','🫧','🪱'];
+  const MAX_FROGS = 55;              // hard cap so nothing can pile up
   function spawnFrog(){
+    if (rain.childElementCount >= MAX_FROGS) return;
     const f = document.createElement('div');
     f.className = 'frog'; f.textContent = GLYPHS[Math.random()*GLYPHS.length|0];
     f.style.left = Math.random()*100 + 'vw';
     f.style.fontSize = (13 + Math.random()*22) + 'px';
-    f.style.animationDuration = (7 + Math.random()*9) + 's';
+    const dur = 7 + Math.random()*8;
+    f.style.animationDuration = dur + 's';
     f.style.opacity = (.22 + Math.random()*.4);
     rain.appendChild(f);
-    setTimeout(()=>f.remove(), 17000);
+    setTimeout(()=>f.remove(), dur*1000);   // remove exactly when it finishes rising
   }
-  for (let i=0;i<12;i++) setTimeout(spawnFrog, i*500);
-  setInterval(spawnFrog, 1500);
-  function burstFrogs(n){ for (let i=0;i<n;i++) setTimeout(spawnFrog, i*50); }
+  for (let i=0;i<10;i++) setTimeout(spawnFrog, i*500);
+  setInterval(spawnFrog, 2000);
+  function burstFrogs(n){ for (let i=0;i<n;i++) setTimeout(spawnFrog, i*60); }
 
   // THE GREAT RIBBIT — screen-filling frog swarm (purely a browser visual)
   function greatRibbit(){
-    for (let i=0;i<60;i++) setTimeout(spawnFrog, i*35);
+    for (let i=0;i<30;i++) setTimeout(spawnFrog, i*60);   // spawnFrog self-caps at MAX_FROGS
     shell.classList.add('flashwin'); setTimeout(()=>shell.classList.remove('flashwin'), 600);
   }
   document.getElementById('ribbitBtn').onclick = () => { greatRibbit(); log('>>> THE GREAT RIBBIT: the screen is frogs now. 🐸🐸🐸','ok'); };
