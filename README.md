@@ -1,36 +1,36 @@
 # 🐸 FROGBOX
 
-**One-click ESP32 web flasher — swamp edition.** Firmware + flasher in a single
-repo. Point a GitHub Pages link at it and flash a board straight from Chrome or
-Edge: no drivers, no Python, no esptool install.
+**One-file ESP32 web flasher — swamp edition.** The flasher, the firmware, and
+the flashing library are all baked into a single HTML file. Open it in Chrome or
+Edge and flash a board — no drivers, no Python, no esptool install, no uploads,
+no internet.
 
 > Firmware snapshot: **2026-06-21** (ESP32, 4 MB, DIO, 40 MHz).
-> The flasher is generic — drop in your own `bootloader.bin` / `partitions.bin`
-> / `firmware.bin` and it flashes those instead.
-
-The paint is 100% amphibian. The bytes are unchanged.
+> Paint is 100% amphibian. Bytes are unchanged.
 
 ---
 
-## 🚀 Use it from a GitHub link (recommended)
+## 🚀 Flash it
 
-1. Push this repo to your account (you already did 🐸).
-2. **Settings → Pages → Deploy from a branch → `main` / `/root` → Save.**
-3. Open the Pages URL, e.g. `https://B0TO1Q.github.io/FROGBOX/`
-4. The page auto-loads the three `.bin` files, verifies their checksums, then:
-   - Plug the board in by USB-C (hold **BOOT** if it plays dead)
-   - Click **⚡ FLASH THE FROG**
-   - Pick the serial port — done.
+**Option A — just open the file.** Download `frogbox-flasher-standalone.html`
+(same file as `index.html`), double-click it in Chrome or Edge:
 
-No Pages? Any `https://` host works (e.g. `raw.githack.com/B0TO1Q/FROGBOX/main/index.html`).
+1. It unpacks its three embedded `.bin` files and checksum-verifies them.
+2. Plug the board in by USB-C (hold **BOOT** if it plays dead).
+3. Click **⚡ FLASH THE FROG**, pick the serial port — done.
 
-## 💻 Local use
+**Option B — from a GitHub link.** Turn on Pages
+(**Settings → Pages → Deploy from branch → `main` / root**) and open
+`https://B0TO1Q.github.io/FROGBOX/` — the self-contained flasher loads straight
+from the URL.
 
-Opening `index.html` off disk (`file://`) blocks auto-load, so click **SELECT**
-on each row and pick the three `.bin` files from this folder. Or run
-`python3 -m http.server` here and open `http://localhost:8000/`.
+Web Serial runs in **desktop Chrome / Edge only**. Opening from disk (`file://`)
+is a secure context and should flash fine; if a browser/policy ever blocks serial
+on `file://`, drop the file in a folder and run `python3 -m http.server` there.
 
 ## 🔧 Command-line fallback (esptool)
+
+The loose `.bin` files are kept in the repo for this route:
 
 ```bash
 esptool --chip esp32 --port PORT erase-flash
@@ -50,27 +50,32 @@ esptool --chip esp32 --port PORT --baud 921600 write-flash -z \
 
 - **Evolving avatar** — poke the frog; it climbs the ladder:
   `Tadpole → Pollywog → Bullfrog → Toad King → Swamp God → Ribbit Overlord → Absolute Pond`.
-- **The Great Ribbit** — a button that fills the screen with frogs. It is a
-  browser animation and nothing else; it does not touch the device or any radio.
+- **The Great Ribbit** — a button that fills the screen with frogs. Pure browser
+  animation; it does not touch the device or any radio.
 - **Diseased-neon-swamp theme** — glowing bog, drifting fog, CRT scanlines.
 
 ## 📦 What's in here
 
 ```
 FROGBOX/
-├── index.html                      ← the flasher
-├── bootloader.bin                  → 0x1000
-├── partitions.bin                  → 0x8000
-├── firmware.bin                    → 0x10000
-├── vendor/esptool-js-0.7.1.min.js  ← Espressif flashing lib (bundled, no CDN)
-├── FLASH.txt                       ← offsets, esptool command, checksums
+├── index.html                         ← self-contained flasher (served by Pages)
+├── frogbox-flasher-standalone.html    ← identical single-file flasher (direct download)
+├── bootloader.bin                     → 0x1000   (loose copy, for esptool CLI)
+├── partitions.bin                     → 0x8000
+├── firmware.bin                       → 0x10000
+├── vendor/esptool-js-0.7.1.min.js     ← also embedded in the HTML; kept for reference
+├── FLASH.txt                          ← offsets, esptool command, checksums
 └── README.md
 ```
 
-No runtime dependencies beyond the vendored `esptool-js` (the Google Fonts link
-is cosmetic). Flashing uses the Web Serial API → desktop Chrome / Edge only.
+The HTML has **zero runtime dependencies** — the three bins and
+[`esptool-js`](https://github.com/espressif/esptool-js) 0.7.1 (Espressif,
+Apache-2.0) are base64-embedded. The Google Fonts link is the only external
+request and is purely cosmetic.
 
 ## ✅ Image checksums (SHA-256)
+
+The flasher verifies these automatically before flashing.
 
 | file | sha256 |
 |------|--------|
@@ -81,10 +86,8 @@ is cosmetic). Flashing uses the Web Serial API → desktop Chrome / Edge only.
 ## Credits & notes
 
 - Binaries are the last public build from `jbohack/nyanBOX` (commit `5f24d6e`,
-  2026-06-21), which builds on `nRFBox`. Newer firmware lives only on that
-  project's own flasher.
-- Flashing by [`esptool-js`](https://github.com/espressif/esptool-js)
-  (Espressif, Apache-2.0), vendored in `vendor/`.
+  2026-06-21), which builds on `nRFBox`.
+- Flashing by `esptool-js` (Espressif, Apache-2.0).
 - FROGBOX is an independent repackaging/flasher — not affiliated with the
   upstream project.
 
